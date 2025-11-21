@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>知識王 Candy 版</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1: #fff7ff;
+    --bg-2: #f3f8ff;
+    --candy-1: #ff9ccf; /* pink */
+    --candy-2: #9ed0ff; /* sky blue */
+    --candy-3: #ffd27a; /* yellow */
+    --card: #ffffff;
+    --muted: #6b6b7a;
+    --shadow: 0 10px 30px rgba(48,34,75,0.08);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: 'Nunito', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:36px 20px;
+    color:#222;
+  }
+
+  /* container */
+  #game{
+    width:420px;
+    max-width:calc(100% - 40px);
+    background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.98));
+    border-radius:20px;
+    box-shadow: var(--shadow);
+    padding:18px;
+    position:relative;
+    overflow:hidden;
+    border: 1px solid rgba(255,255,255,0.6);
+  }
+
+  /* top decorative candies */
+  .top-deco {
+    position:absolute;
+    top:-40px; right:-30px;
+    width:180px; height:180px;
+    background: radial-gradient(circle at 30% 30%, rgba(255,156,207,0.25), transparent 20%),
+                radial-gradient(circle at 70% 70%, rgba(158,208,255,0.22), transparent 20%),
+                linear-gradient(135deg, rgba(255,210,122,0.06), transparent);
+    transform: rotate(15deg);
+    pointer-events:none;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:8px;
+  }
+
+  .left{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  /* mascot */
+  .mascot{
+    width:64px;height:64px;border-radius:14px;
+    background: linear-gradient(135deg,var(--candy-1),var(--candy-2));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 20px rgba(0,0,0,0.08);
+    transform:translateY(0);
+  }
+  .mascot svg{ width:48px; height:48px; filter: drop-shadow(0 6px 10px rgba(158,208,255,0.12)); }
+
+  .title{
+    font-size:18px;font-weight:800;color:#2b2b35;
+    letter-spacing:0.4px;
+  }
+  .subtitle{ font-size:12px;color:var(--muted) }
+
+  .right-meta{
+    text-align:right;
+  }
+  .score-wrap{ font-size:12px;color:var(--muted); margin-bottom:6px }
+  #score{ font-weight:800; font-size:20px; display:inline-block; color:#223; transform-origin:center; }
+
+  /* timer bar */
+  .timer-wrap{
+    height:12px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.05), rgba(0,0,0,0.03));
+    border-radius:12px;
+    overflow:hidden;
+    margin:8px 0 14px;
+  }
+  .timer-bar{
+    height:100%;
+    width:100%;
+    background: linear-gradient(90deg, var(--candy-2), var(--candy-1));
+    transition: width 160ms linear;
+  }
+  .timer-row{ display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
+
+  /* question card */
+  #questionCard{
+    background: linear-gradient(180deg, rgba(255,255,255,1), rgba(255,249,255,0.95));
+    border-radius:14px;
+    padding:14px;
+    box-shadow:0 8px 18px rgba(80,50,120,0.06);
+    margin-bottom:12px;
+    border:1px solid rgba(255,255,255,0.6);
+  }
+  #question{
+    margin:0;font-size:16px;font-weight:700;color:#2b2b35;
+  }
+
+  /* options */
+  #options{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .option{
+    background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,250,255,0.96));
+    border-radius:12px;
+    padding:12px 14px;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px;
+    cursor:pointer;
+    user-select:none;
+    box-shadow: 0 6px 18px rgba(40,20,80,0.06);
+    transform-origin:center;
+    transition: transform 220ms cubic-bezier(.2,.9,.3,1), box-shadow 200ms ease, background 180ms ease;
+    border: 1px solid rgba(0,0,0,0.03);
+  }
+  .option:hover{ transform: translateY(-6px) rotate(-1deg) scale(1.02); box-shadow: 0 14px 30px rgba(40,20,80,0.08); }
+
+  .option .label{ font-weight:700; color:#2c2c36; letter-spacing:0.2px }
+  .option .badge{
+    background: linear-gradient(90deg, rgba(255,255,255,0.65), rgba(255,255,255,0.85));
+    padding:6px 8px;border-radius:10px;font-size:13px;font-weight:800;color:#333;
+    box-shadow:0 6px 14px rgba(0,0,0,0.06);
+  }
+
+  /* correct / wrong styles */
+  .correct{
+    background: linear-gradient(90deg,#cbffd3,#eaffdf) !important;
+    transform: scale(1.03) rotate(-2deg) !important;
+    box-shadow: 0 18px 36px rgba(60,200,100,0.12) !important;
+    border: 1px solid rgba(80,210,110,0.14);
+    animation: correctFlash 720ms ease;
+  }
+  .wrong{
+    background: linear-gradient(90deg,#ffdada,#ffe7ea) !important;
+    transform: translateX(-3px) rotate(1deg) !important;
+    box-shadow: 0 10px 28px rgba(240,80,80,0.12) !important;
+    border: 1px solid rgba(240,80,80,0.12);
+    animation: shake 640ms ease;
+  }
+
+  /* next button */
+  #nextBtn{
+    margin-top:14px;padding:12px 14px;border-radius:12px;border:none;
+    background: linear-gradient(90deg,var(--candy-1),var(--candy-2));
+    color:#fff;font-weight:900;font-size:15px;cursor:pointer;
+    box-shadow: 0 12px 30px rgba(160,100,190,0.12);
+    width:100%;
+    transform: translateY(8px);
+    opacity:0; transition: all 260ms cubic-bezier(.2,.9,.3,1);
+  }
+  #nextBtn.show{ opacity:1; transform: translateY(0); }
+
+  /* end screen */
+  .end{
+    text-align:center;padding:26px 8px;
+  }
+  .restart-btn{
+    margin-top:12px;padding:10px 16px;border-radius:12px;border:none;background: linear-gradient(90deg,var(--candy-2),var(--candy-1));color:#fff;font-weight:800;cursor:pointer;
+  }
+
+  /* floating score +5 / -2 */
+  .float-score {
+    position:absolute;
+    pointer-events:none;
+    font-weight:900;
+    font-size:20px;
+    color:#fff;
+    padding:6px 10px;
+    border-radius:10px;
+    transform-origin:center;
+    z-index:60;
+    box-shadow:0 8px 20px rgba(20,20,40,0.12);
+  }
+
+  /* small candy spark */
+  .spark{
+    position:absolute;width:10px;height:10px;border-radius:50%;
+    mix-blend-mode:screen;opacity:0.95;
+  }
+
+  /* animations */
+  @keyframes correctFlash {
+    0%{ filter:brightness(1) scale(1) }
+    30%{ filter:brightness(1.08) scale(1.06) }
+    100%{ filter:brightness(1) scale(1) }
+  }
+
+  @keyframes shake {
+    0%{ transform: translateX(0) }
+    25%{ transform: translateX(-8px) rotate(-2deg) }
+    50%{ transform: translateX(6px) rotate(2deg) }
+    75%{ transform: translateX(-4px) rotate(-1deg) }
+    100%{ transform: translateX(0) }
+  }
+
+  @keyframes floatUp {
+    0%{ transform: translateY(0) scale(1); opacity:1 }
+    60%{ transform: translateY(-36px) scale(1.12); opacity:1 }
+    100%{ transform: translateY(-76px) scale(0.96); opacity:0 }
+  }
+
+  @keyframes sparkle {
+    0%{ transform: scale(0.6); opacity:1 }
+    100%{ transform: scale(1.8); opacity:0 }
+  }
+
+  /* score bounce */
+  .score-bounce {
+    animation: scoreBounce 560ms cubic-bezier(.2,.9,.3,1);
+  }
+  @keyframes scoreBounce {
+    0%{ transform: scale(1) }
+    30%{ transform: scale(1.28) }
+    60%{ transform: scale(0.94) }
+    100%{ transform: scale(1) }
+  }
+
+  /* option entrance (staggered via inline style) */
+  @keyframes optionIn {
+    from { opacity:0; transform: translateY(18px) rotate(2deg) scale(0.98) }
+    to { opacity:1; transform: translateY(0) rotate(0) scale(1) }
+  }
+
+  /* responsive */
+  @media (max-width:460px){
+    #game{padding:14px}
+    .mascot{width:56px;height:56px}
+    #question{font-size:15px}
+  }
+</style>
+</head>
+<body>
+
+<div id="game" aria-live="polite">
+  <div class="top-deco" aria-hidden="true"></div>
+
+  <header>
+    <div class="left">
+      <div class="mascot" title="小糖果吉祥物">
+        <!-- cute candy SVG mascot -->
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g>
+            <ellipse cx="32" cy="34" rx="18" ry="10" fill="#fff" />
+            <path d="M14 30c0 0 6-14 18-14s18 14 18 14-6 12-18 12S14 30 14 30z" fill="#fff"/>
+            <path d="M13 28c4 6 6 8 19 8s16-2 20-8c0 0-5-8-19-8S13 28 13 28z" fill="#ffd27a" opacity="0.95"/>
+            <circle cx="24" cy="26" r="2.2" fill="#fff"/>
+            <circle cx="40" cy="26" r="2.2" fill="#fff"/>
+            <path d="M22 32c1.6 2.4 4.6 4 10 4s8.4-1.6 10-4" stroke="#ff9ccf" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <g transform="translate(4,2)">
+              <rect x="0" y="24" width="10" height="10" rx="6" fill="#ff9ccf" transform="rotate(-24 5 29)"/>
+              <rect x="50" y="24" width="10" height="10" rx="6" fill="#9ed0ff" transform="rotate(22 55 29)"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <div class="title">知識王 Candy</div>
+        <div class="subtitle">輕鬆答題、享受糖果動感</div>
+      </div>
+    </div>
+
+    <div class="right-meta">
+      <div class="score-wrap">📊 分數： <span id="score">0</span></div>
+      <div class="subtitle">⏱ 每題 10 秒</div>
+    </div>
+  </header>
+
+  <div class="timer-row">
+    <div id="qIndex" style="font-size:13px;color:var(--muted)">第 1 題</div>
+    <div style="font-size:13px;color:var(--muted)">剩餘：<span id="timerText">10</span>s</div>
+  </div>
+  <div class="timer-wrap" aria-hidden="true">
+    <div class="timer-bar" id="timerBar" style="width:100%"></div>
+  </div>
+
+  <div id="questionCard">
+    <div id="question">題目載入中...</div>
+  </div>
+
+  <div id="options"></div>
+
+  <button id="nextBtn" aria-hidden="true">下一題</button>
+
+</div>
+
+<script>
+/* ========== 題庫（可自行修改） ========== */
+let questions = [
+  {
+    question: "用完的寶特瓶應該丟在哪一類？",
+    options: ["一般垃圾", "資源回收（塑膠類）", "廚餘", "有害垃圾"],
+    answer: 1
+  },
+  {
+    question: "吃完的鋁箔包飲料（如麥香、鋁箔飲品）應丟哪一類？",
+    options: ["紙類", "紙容器", "一般垃圾", "有害垃圾"],
+    answer: 1
+  },
+  {
+    question: "壞掉的玻璃杯屬於哪一類？",
+    options: ["資源回收（玻璃類）", "一般垃圾", "廚餘", "有害垃圾"],
+    answer: 0
+  },
+  {
+    question: "用完的電池應該丟在哪裡？",
+    options: ["資源回收（電器）", "有害垃圾", "一般垃圾", "廚餘"],
+    answer: 1
+  },
+  {
+    question: "衣服、毛巾、布類屬於哪一類？",
+    options: ["一般垃圾", "資源回收（纖維類）", "廚餘", "有害垃圾"],
+    answer: 1
+  },
+  {
+    question: "外送的塑膠餐盒（已清洗乾淨）屬於哪一類？",
+    options: ["一般垃圾", "資源回收（塑膠類）", "有害垃圾", "廚餘"],
+    answer: 1
+  },
+  {
+    question: "廚餘袋裡可以放哪一項？",
+    options: ["骨頭", "茶葉渣", "塑膠袋", "衛生紙"],
+    answer: 1
+  },
+  {
+    question: "壞掉不能使用的雨傘屬於哪一類？",
+    options: ["資源回收（塑膠）", "資源回收（金屬）", "大型垃圾／一般垃圾（須依規定處理）", "紙類"],
+    answer: 2
+  },
+  {
+    question: "破掉的陶瓷碗屬於哪一類？",
+    options: ["玻璃回收", "一般垃圾", "紙類", "有害垃圾"],
+    answer: 1
+  },
+  {
+    question: "舊手機屬於哪一類？",
+    options: ["一般垃圾", "資源回收（3C電子廢棄物）", "廚餘", "紙容器"],
+    answer: 1
+  }
+];
+
+/* ========== 工具：Fisher-Yates 洗牌 ========== */
+function shuffleArray(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function shuffleOptions(options, answerIndex){
+  const list = options.map((opt,i)=>({text:opt,isAnswer:i===answerIndex}));
+  for(let i=list.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [list[i],list[j]]=[list[j],list[i]];
+  }
+  return {
+    newOptions: list.map(x=>x.text),
+    newAnswer: list.findIndex(x=>x.isAnswer)
+  };
+}
+
+/* ========== 狀態 ========== */
+let current = 0;
+let score = 0;
+let timer = null;
+let timeLeft = 10;
+const QUESTION_TIME = 10;
+
+/* DOM */
+const gameEl = document.getElementById('game');
+const qEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const scoreEl = document.getElementById('score');
+const timerTextEl = document.getElementById('timerText');
+const timerBar = document.getElementById('timerBar');
+const nextBtn = document.getElementById('nextBtn');
+const qIndexEl = document.getElementById('qIndex');
+
+/* ========== 初始化遊戲 ========== */
+function startGame(){
+  score = 0; current = 0; updateScoreDisplay();
+  // 題庫整包隨機（複製一份以免覆寫原陣列時改動外部）
+  questions = shuffleArray(questions.slice());
+  loadQuestion();
+}
+
+/* 更新分數顯示（含彈跳） */
+function updateScoreDisplay(delta=0){
+  scoreEl.textContent = score;
+  if(delta!==0){
+    scoreEl.classList.remove('score-bounce');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('score-bounce');
+  }
+}
+
+/* 載入題目（題目與選項隨機） */
+function loadQuestion(){
+  clearInterval(timer);
+  timeLeft = QUESTION_TIME;
+  timerTextEl.textContent = timeLeft;
+  timerBar.style.width = '100%';
+
+  const q = questions[current];
+  // 隨機排列選項並更新 q.answer
+  const shuffled = shuffleOptions(q.options, q.answer);
+  q.options = shuffled.newOptions;
+  q.answer = shuffled.newAnswer;
+
+  // 題目與題號
+  qEl.textContent = q.question;
+  qIndexEl.textContent = `第 ${current+1} 題 / 共 ${questions.length} 題`;
+
+  // render options with staggered entrance
+  optionsEl.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    // left label (A/B/C)
+    const labelSpan = document.createElement('div');
+    labelSpan.className = 'label';
+    labelSpan.textContent = opt;
+    const badge = document.createElement('div');
+    badge.className = 'badge';
+    badge.textContent = String.fromCharCode(65 + idx); // A B C D
+    div.appendChild(labelSpan);
+    div.appendChild(badge);
+
+    // staggered animation via style
+    const delay = idx * 80;
+    div.style.animation = `optionIn 420ms cubic-bezier(.2,.9,.3,1) ${delay}ms both`;
+    div.onclick = () => selectAnswer(idx);
+    optionsEl.appendChild(div);
+  });
+
+  // hide next button
+  nextBtn.classList.remove('show');
+  nextBtn.setAttribute('aria-hidden','true');
+  nextBtn.onclick = null;
+
+  // start countdown (visual + logical)
+  const startTS = Date.now();
+  timer = setInterval(() => {
+    const elapsed = (Date.now() - startTS) / 1000;
+    const remaining = Math.max(0, Math.ceil(QUESTION_TIME - elapsed));
+    timeLeft = remaining;
+    timerTextEl.textContent = timeLeft;
+    const pct = Math.max(0, ((QUESTION_TIME - elapsed) / QUESTION_TIME) * 100);
+    timerBar.style.width = pct + '%';
+    if(remaining <= 0){
+      clearInterval(timer);
+      handleTimeout();
+    }
+  }, 100);
+}
+
+/* 處理超時：扣 -2、顯示正確答案、鎖定 */
+function handleTimeout(){
+  score -= 2;
+  updateScoreDisplay(-2);
+  lockOptions();
+  showCorrectAnswer();
+  showFloatScore(-2);
+  revealNext();
+}
+
+/* 選答案 */
+function selectAnswer(index){
+  clearInterval(timer);
+  const q = questions[current];
+  const optionDivs = Array.from(document.querySelectorAll('.option'));
+  lockOptions();
+
+  // 標示正確或錯誤
+  optionDivs.forEach((div,i) => {
+    if(i === q.answer) div.classList.add('correct');
+    if(i === index && i !== q.answer) div.classList.add('wrong');
+  });
+
+  if(index === q.answer){
+    score += 5;
+    updateScoreDisplay(+5);
+    showFloatScore(+5);
+    // small spark effects
+    spawnSparks(optionDivs[index]);
+  } else {
+    score -= 2;
+    updateScoreDisplay(-2);
+    showFloatScore(-2);
+  }
+
+  revealNext();
+}
+
+/* 顯示正確答案（視覺） */
+function showCorrectAnswer(){
+  const q = questions[current];
+  const optionDivs = document.querySelectorAll('.option');
+  if(optionDivs[q.answer]) optionDivs[q.answer].classList.add('correct');
+}
+
+/* 鎖定選項 */
+function lockOptions(){
+  document.querySelectorAll('.option').forEach(div => div.onclick = null);
+}
+
+/* 顯示下一題按鈕 */
+function revealNext(){
+  nextBtn.classList.add('show');
+  nextBtn.setAttribute('aria-hidden','false');
+  nextBtn.onclick = () => {
+    current++;
+    if(current >= questions.length) return endGame();
+    loadQuestion();
+  };
+}
+
+/* 結束畫面 */
+function endGame(){
+  clearInterval(timer);
+  gameEl.innerHTML = `
+    <div style="padding:22px 8px;text-align:center">
+      <div style="font-size:28px;font-weight:900;margin-bottom:6px">🎉 遊戲結束</div>
+      <div style="font-size:18px;color:#333;margin-bottom:6px">你的最終分數： <strong>${score}</strong></div>
+      <div style="color:var(--muted);margin-bottom:18px">答題愉快！想再挑戰一次嗎？</div>
+      <button class="restart-btn" id="restartBtn">再玩一次</button>
+    </div>
+  `;
+  document.getElementById('restartBtn').onclick = () => location.reload();
+}
+
+/* 飄字 +5 / -2（從 mascot 位置飄到分數區） */
+function showFloatScore(delta){
+  const f = document.createElement('div');
+  f.className = 'float-score';
+  f.style.left = '20px';
+  f.style.top = '22px';
+  f.style.background = delta > 0 ? 'linear-gradient(90deg,#6ef08a,#9ef4ff)' : 'linear-gradient(90deg,#ff9b9b,#ffcfb3)';
+  f.style.color = '#2b2b2b';
+  f.textContent = (delta > 0 ? `+${delta}` : `${delta}`);
+  // add to container
+  gameEl.appendChild(f);
+  // position near mascot (approx)
+  // animate using CSS keyframes
+  f.style.animation = 'floatUp 1100ms cubic-bezier(.2,.9,.3,1) forwards';
+  // sparkle behind it
+  const s = document.createElement('div');
+  s.className = 'spark';
+  s.style.left = (20 + Math.random()*40)+'px';
+  s.style.top = (18 + Math.random()*18)+'px';
+  s.style.background = delta > 0 ? '#9ef4ff' : '#ffd27a';
+  s.style.animation = 'sparkle 900ms ease forwards';
+  gameEl.appendChild(s);
+  // remove after animation
+  setTimeout(()=>{ if(f.parentNode) f.parentNode.removeChild(f); }, 1200);
+  setTimeout(()=>{ if(s.parentNode) s.parentNode.removeChild(s); }, 1000);
+}
+
+/* 小火花從按下的選項周圍飛出 */
+function spawnSparks(targetEl){
+  const rect = targetEl.getBoundingClientRect();
+  const containerRect = gameEl.getBoundingClientRect();
+  const baseLeft = rect.left - containerRect.left + rect.width/2;
+  const baseTop = rect.top - containerRect.top + rect.height/2;
+  for(let i=0;i<6;i++){
+    const sp = document.createElement('div');
+    sp.className = 'spark';
+    sp.style.left = (baseLeft + (Math.random()*40-20)) + 'px';
+    sp.style.top = (baseTop + (Math.random()*30-15)) + 'px';
+    sp.style.background = i%2===0 ? '#fff7a6' : '#aef0ff';
+    sp.style.animation = `sparkle ${600 + Math.random()*400}ms cubic-bezier(.2,.9,.3,1) forwards`;
+    gameEl.appendChild(sp);
+    setTimeout(()=>{ if(sp.parentNode) sp.parentNode.removeChild(sp); }, 1000 + Math.random()*400);
+  }
+}
+
+/* start game */
+startGame();
+
+</script>
+
+</body>
+</html>
